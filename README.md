@@ -1,50 +1,96 @@
-# Welcome to your Expo app 👋
+Note app modifie
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+----- Interface auth:
 
-## Get started
+- Padding au niveau du logo et du composent en haut 
+- Le mot e passe oublié a revoir car hors cadre
+- Refaire fonctionner le mot de passe oublié avec la page qui pop quand on clique dessus. 
+- Revoir connexion Google/Facebook
 
-1. Install dependencies
+Interface Utilisateur:
 
-   ```bash
-   npm install
-   ```
+. Accueil
 
-2. Start the app
+- Quand on clique sur un club booster avoir la page du club
+- Pareil pour event et promo
 
-   ```bash
-   npx expo start
-   ```
 
-In the output, you'll find options to open the app in a
+. Clubs
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- Fonction filtre qui ne s’affiche pas 
+- Recherche egalement 
+- Pour la page d’un club, manque les terrains, 
+- Voir pour club suivit comment on avez fais avec bouton ou apres premiere seance ? 
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+.Commu 
 
-## Get a fresh project
+- Message qui ne s’affiche pas quand on le cree voir toute la partie BDD ici 
 
-When you're ready, run:
+.Chien
 
-```bash
-npm run reset-project
-```
+- Revoir le formulaire pour crée un chien, il manque pour la race un menu déroulé comme avant a voir si on remet ? 
+- Toute la partie BDD
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+.Profil
 
-## Learn more
+- Un bouton edit de profil avec une page 
+- Suppression compte
+- Link a la BDD
 
-To learn more about developing your project with Expo, look at the following resources:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+----- Interface Club: Manque la page Commu (plus pop interface utilisateur avant la bonne interface). Accueil
 
-## Join the community
+- Link a la BDD 
+- Revoir icon pour activité récentes
+- 
+. Mon Club
+- Editer le profil club
+- Link a la BDD 
+- Check deco ya un message erreur 
+- Voir si suppression fonctionne 
 
-Join our community of developers creating universal apps.
+. Mes RDV
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Pas de page ajout de RDV
+- Quand on accepte rdv a domicile on a une pop up pareil pour le reste a revoir 
+- On est bloquer sur la page Demande a dom verifier bouton Flèche retour 
+- Impossible edit un rdv ou annulé peut etre normal en code brut a voir 
+- Link BDD
+
+. Paiements
+
+- Voir marquer payer etc
+- Link BDD
+
+----- Interface Enseignants 
+
+. Accueil
+
+- A l’aire bon a a voir 
+- Link BDD
+
+. Planning
+
+- Bouton validé ne valide pas a voire avec BDD
+- Impossible ajouter des cours 
+- Quand on propose bouton ramène page accueil
+
+. Commu
+
+- Bouton dans une comu en haut a gauche hors champ
+- Pour poster on est renvoyer a la page de base comu
+- Revoir la page complete car compliqué. Voir pour simplifier pour une V1
+- 
+. Clubs
+
+- Erreur qui pop quand on clique sur Répondre a une invitation
+- LEs boutons fonctionne mais faut revoir la complexifications de cette page egalement pour la V1
+
+. Compte 
+
+- Impossible de edit le profil
+- Bouton du bloc verif ne fonctionne pas 
+- Pareil paiements
+- Pareil support et sécurité a part classements
+- Mettre un bouton Suppression compte 
+- Déconnexion fonction juste message erreur 
