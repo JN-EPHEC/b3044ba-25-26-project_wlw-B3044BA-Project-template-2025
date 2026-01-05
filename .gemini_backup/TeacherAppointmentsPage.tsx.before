@@ -1,0 +1,337 @@
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React, { useMemo, useState } from 'react';
+import {
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  ActivityIndicator,
+} from 'react-native';
+import { Timestamp } from 'firebase/firestore';
+
+import TeacherBottomNav from '@/components/TeacherBottomNav';
+import { useAuth } from '@/context/AuthContext';
+import { TeacherStackParamList } from '@/navigation/types';
+import { useFetchEducatorBookings } from '@/hooks/useFetchEducatorBookings';
+import { BookingDisplay } from '@/types/Booking';
+
+const palette = {
+  primary: '#F28B6F',
+  primaryDark: '#D97757',
+  accent: '#41B6A6',
+  text: '#1F2937',
+  textSecondary: '#6B7280',
+  background: '#F9FAFB',
+  surface: '#FFFFFF',
+  border: '#E5E7EB',
+  success: '#10B981',
+  warning: '#F59E0B',
+};
+
+type TabKey = 'today' | 'week';
+
+const tabs: Array<{ key: TabKey; label: string }> = [
+  { key: 'today', label: "Aujourd'hui" },
+  { key: 'week', label: 'Cette semaine' },
+];
+
+export default function TeacherAppointmentsPage() {
+  const navigation = useNavigation<NativeStackNavigationProp<TeacherStackParamList>>();
+  const [activeTab, setActiveTab] = useState<TabKey>('today');
+  
+  const { profile } = useAuth();
+  const educatorProfile = (profile as any)?.profile || {};
+  const educatorId = educatorProfile?.educatorId || (profile as any)?.educatorId || '';
+  const { bookings, loading, error } = useFetchEducatorBookings(educatorId);
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+
+  const weekEnd = new Date(todayEnd);
+  weekEnd.setDate(weekEnd.getDate() + 6);
+
+  const todayBookings = useMemo(() => {
+    return bookings.filter((booking) => {
+      const sessionDate = booking.sessionDate instanceof Timestamp
+        ? booking.sessionDate.toDate()
+        : new Date(booking.sessionDate);
+      return sessionDate >= todayStart && sessionDate < todayEnd;
+    });
+  }, [bookings]);
+
+  const weekBookings = useMemo(() => {
+    return bookings.filter((booking) => {
+      const sessionDate = booking.sessionDate instanceof Timestamp
+        ? booking.sessionDate.toDate()
+        : new Date(booking.sessionDate);
+      return sessionDate >= todayEnd && sessionDate < weekEnd;
+    });
+  }, [bookings]);
+
+  const counts = useMemo(
+    () => ({
+      today: todayBookings.length,
+      week: weekBookings.length,
+    }),
+    [todayBookings, weekBookings],
+  );
+
+  const statusBadge = (status: string) => {
+    switch (status) {
+      case 'confirmed':
+        return { label: 'Confirmé', color: palette.success, icon: 'checkmark-circle' as const };
+      case 'pending':
+        return { label: 'À valider', color: palette.warning, icon: 'hourglass-outline' as const };
+      default:
+        return { label: 'En attente', color: palette.textSecondary, icon: 'ellipse' as const };
+    }
+  };
+
+  const formatTime = (date: any): string => {
+    const d = date instanceof Timestamp ? date.toDate() : new Date(date);
+    return d.toLocaleTimeString('fr-FR', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const renderBooking = (booking: BookingDisplay) => {
+    const { label, color, icon } = statusBadge(booking.status);
+    return (
+      <TouchableOpacity key={booking.id} style={styles.card} onPress={() => navigation.navigate('teacher-appointments')}>
+        <View style={styles.cardTimeContainer}>
+          <Text style={styles.cardTime}>{formatTime(booking.sessionDate)}</Text>
+        </View>
+        <View style={styles.cardDetails}>
+          <Text style={styles.cardTitle}>{booking.title}</Text>
+          <Text style={styles.cardSubtitle}>{booking.trainingType}</Text>
+          <View style={styles.cardMetaRow}>
+            <Ionicons name="location-outline" size={14} color={palette.textSecondary} />
+            <Text style={styles.cardMetaText}>{booking.location || 'N/A'}</Text>
+          </View>
+           <View style={styles.cardMetaRow}>
+            <Ionicons name={icon} size={14} color={color} />
+            <Text style={[styles.cardMetaText, { color }]}>{label}</Text>
+          </View>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={palette.border} />
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color={palette.text} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Mon Planning</Text>
+        <TouchableOpacity style={styles.addButton}>
+          <Ionicons name="add" size={24} color={palette.primary} />
+        </TouchableOpacity>
+      </View>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.summaryContainer}>
+          <View style={[styles.summaryCard, { borderRightWidth: 1, borderColor: palette.border }]}>
+            <Text style={styles.summaryValue}>{counts.today}</Text>
+            <Text style={styles.summaryLabel}>RDV Aujourd'hui</Text>
+          </View>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryValue}>{counts.week}</Text>
+            <Text style={styles.summaryLabel}>Cette semaine</Text>
+          </View>
+        </View>
+
+        <View style={styles.tabContainer}>
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                style={[styles.tab, isActive && styles.tabActive]}
+                onPress={() => setActiveTab(tab.key)}
+              >
+                <Text style={[styles.tabText, isActive && styles.tabTextActive]}>{tab.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {loading ? (
+          <View style={styles.centered}>
+            <ActivityIndicator size="large" color={palette.primary} />
+          </View>
+        ) : error ? (
+          <View style={styles.centered}>
+            <Text style={styles.errorText}>Erreur: {error}</Text>
+          </View>
+        ) : (
+          <View style={styles.listContainer}>
+            {activeTab === 'today' ? (
+              todayBookings.length === 0 ? (
+                <View style={styles.centered}>
+                  <Text style={styles.emptyText}>Aucun rendez-vous aujourd'hui.</Text>
+                </View>
+              ) : (
+                todayBookings.map((booking) => renderBooking(booking))
+              )
+            ) : weekBookings.length === 0 ? (
+              <View style={styles.centered}>
+                <Text style={styles.emptyText}>Aucun rendez-vous prévu cette semaine.</Text>
+              </View>
+            ) : (
+              weekBookings.map((booking) => renderBooking(booking))
+            )}
+          </View>
+        )}
+      </ScrollView>
+      <TeacherBottomNav current="teacher-appointments" />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: palette.background },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+    backgroundColor: palette.surface,
+    borderBottomWidth: 1,
+    borderColor: palette.border,
+  },
+  backButton: {
+    padding: 4,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: palette.text,
+  },
+  addButton: {
+    padding: 4,
+  },
+  scrollContent: {
+    paddingBottom: 120,
+  },
+  summaryContainer: {
+    flexDirection: 'row',
+    backgroundColor: palette.surface,
+    borderBottomWidth: 1,
+    borderColor: palette.border,
+  },
+  summaryCard: {
+    flex: 1,
+    padding: 20,
+    alignItems: 'center',
+  },
+  summaryValue: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: palette.primary,
+  },
+  summaryLabel: {
+    fontSize: 14,
+    color: palette.textSecondary,
+    marginTop: 4,
+  },
+  tabContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    padding: 20,
+    backgroundColor: palette.background,
+  },
+  tab: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  tabActive: {
+    backgroundColor: palette.primary,
+    borderColor: palette.primary,
+  },
+  tabText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: palette.textSecondary,
+  },
+  tabTextActive: {
+    color: palette.surface,
+  },
+  listContainer: {
+    paddingHorizontal: 20,
+    gap: 12,
+  },
+  card: {
+    backgroundColor: palette.surface,
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: palette.border,
+  },
+  cardTimeContainer: {
+    marginRight: 16,
+    paddingRight: 16,
+    borderRightWidth: 1,
+    borderColor: palette.border,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  cardTime: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: palette.text,
+  },
+  cardDetails: {
+    flex: 1,
+    gap: 6,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: palette.text,
+  },
+  cardSubtitle: {
+    fontSize: 14,
+    color: palette.textSecondary,
+  },
+  cardMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  cardMetaText: {
+    fontSize: 14,
+    color: palette.textSecondary,
+    fontWeight: '500',
+  },
+  centered: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 40,
+  },
+  errorText: {
+    color: '#DC2626',
+    fontSize: 14,
+    textAlign: 'center'
+  },
+  emptyText: {
+    color: palette.textSecondary,
+    fontSize: 16,
+  },
+});
