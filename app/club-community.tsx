@@ -1,0 +1,252 @@
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import React, { useEffect } from 'react';
+import {
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  ActivityIndicator,
+} from 'react-native';
+
+import UserBottomNav from '@/components/UserBottomNav';
+import { UserStackParamList } from '@/navigation/types';
+import { useAuth } from '@/context/AuthContext';
+import { useCommunityChannels } from '@/hooks/useCommunityChannels';
+import { useCommunityMembers } from '@/hooks/useCommunityMembers';
+
+const palette = {
+  primary: '#41B6A6',
+  terracotta: '#F28B6F',
+  text: '#1F2937',
+  gray: '#6B7280',
+  border: '#E5E7EB',
+};
+
+type Props = NativeStackScreenProps<UserStackParamList, 'clubCommunity'>;
+
+export default function ClubCommunityScreen({ navigation, route }: Props) {
+  const { clubId } = route.params;
+  const { user } = useAuth();
+
+  // Fetch channels and members
+  const { channels, loading: channelsLoading, error: channelsError } = useCommunityChannels(clubId);
+  const { members, loading: membersLoading } = useCommunityMembers(clubId);
+
+  const handleChannelClick = (channelId: string, channelName: string) => {
+    navigation.navigate('chatRoom' as any, {
+      clubId,
+      channelId,
+      channelName,
+    });
+  };
+
+  // Separate channels by type
+  const announcementChannels = channels.filter((ch) => ch.type === 'announcements');
+  const discussionChannels = channels.filter((ch) => ch.type === 'chat');
+
+  const styles = StyleSheet.create({
+    safe: {
+      flex: 1,
+      backgroundColor: '#F8FAFC',
+    },
+    header: {
+      backgroundColor: palette.primary,
+      paddingHorizontal: 16,
+      paddingTop: 18,
+      paddingBottom: 20,
+      borderBottomLeftRadius: 24,
+      borderBottomRightRadius: 24,
+    },
+    backButton: {
+      padding: 6,
+      borderRadius: 12,
+      backgroundColor: 'rgba(255,255,255,0.15)',
+    },
+    headerTitle: {
+      color: '#fff',
+      fontSize: 20,
+      fontWeight: '700',
+    },
+    headerSub: {
+      color: '#E2E8F0',
+      fontSize: 13,
+    },
+    sectionHeading: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: palette.text,
+      marginBottom: 12,
+      marginTop: 24,
+    },
+    channelCard: {
+      backgroundColor: '#fff',
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 12,
+      borderLeftWidth: 4,
+      borderLeftColor: palette.primary,
+    },
+    announcementCard: {
+      borderLeftColor: palette.terracotta,
+      backgroundColor: '#FFFAF0',
+    },
+    channelName: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: palette.text,
+      marginBottom: 4,
+    },
+    channelDesc: {
+      fontSize: 12,
+      color: palette.gray,
+      marginBottom: 8,
+    },
+    channelMeta: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    lastMessage: {
+      fontSize: 12,
+      color: palette.gray,
+      flex: 1,
+    },
+    unreadBadge: {
+      backgroundColor: palette.primary,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 8,
+      marginLeft: 8,
+    },
+    unreadText: {
+      color: '#fff',
+      fontSize: 11,
+      fontWeight: '700',
+    },
+    containerPadding: {
+      paddingHorizontal: 16,
+      paddingVertical: 16,
+    },
+    emptyState: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 40,
+    },
+    membersBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: 'rgba(65, 182, 166, 0.1)',
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 12,
+      marginBottom: 20,
+    },
+    membersBadgeText: {
+      color: palette.primary,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    loadingContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+  });
+
+  if (channelsLoading) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={palette.primary} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.header}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+            <Ionicons name="arrow-back" size={18} color="#fff" />
+          </TouchableOpacity>
+          <View>
+            <Text style={styles.headerTitle}>Communauté</Text>
+            <Text style={styles.headerSub}>{channels.length} canaux • {members.length} membres</Text>
+          </View>
+        </View>
+
+        {/* Members badge */}
+        <View style={styles.membersBadge}>
+          <MaterialCommunityIcons name="account-multiple" size={16} color={palette.primary} />
+          <Text style={styles.membersBadgeText}>{members.length} membres en ligne</Text>
+        </View>
+      </View>
+
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.containerPadding}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Announcements Section */}
+        {announcementChannels.length > 0 && (
+          <>
+            <Text style={styles.sectionHeading}>📢 Annonces</Text>
+            {announcementChannels.map((channel) => (
+              <TouchableOpacity
+                key={channel.id}
+                style={[styles.channelCard, styles.announcementCard]}
+                onPress={() => handleChannelClick(channel.id, channel.name)}
+              >
+                <Text style={styles.channelName}>{channel.name}</Text>
+                <Text style={styles.channelDesc}>{channel.type === 'announcements' ? 'Seuls les éducateurs peuvent publier' : ''}</Text>
+                <View style={styles.channelMeta}>
+                  <Text style={styles.lastMessage} numberOfLines={1}>
+                    Seuls les éducateurs peuvent publier
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </>
+        )}
+
+        {/* Discussion Channels Section */}
+        {discussionChannels.length > 0 && (
+          <>
+            <Text style={styles.sectionHeading}>💬 Discussions</Text>
+            {discussionChannels.map((channel) => (
+              <TouchableOpacity
+                key={channel.id}
+                style={styles.channelCard}
+                onPress={() => handleChannelClick(channel.id, channel.name)}
+              >
+                <Text style={styles.channelName}>{channel.name}</Text>
+                <Text style={styles.channelDesc}>Salon de discussion du club</Text>
+                <View style={styles.channelMeta}>
+                  <Text style={styles.lastMessage} numberOfLines={1}>
+                    Tapez pour accéder au salon
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </>
+        )}
+
+        {channels.length === 0 && (
+          <View style={styles.emptyState}>
+            <MaterialCommunityIcons name="chat-outline" size={48} color={palette.gray} />
+            <Text style={{ color: palette.gray, marginTop: 12, fontSize: 14 }}>
+              Aucun salon pour le moment
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+
+      <UserBottomNav navigation={navigation} />
+    </SafeAreaView>
+  );
+}
