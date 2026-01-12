@@ -1,0 +1,466 @@
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React, { useMemo } from 'react';
+import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+import TeacherBottomNav from '@/components/TeacherBottomNav';
+import { useAuth } from '@/context/AuthContext';
+import { useUnreadNotificationCount } from '@/hooks/useNotifications';
+import { TeacherStackParamList } from '@/navigation/types';
+
+const palette = {
+  primary: '#F28B6F',
+  primaryDark: '#D97757',
+  accent: '#41B6A6',
+  text: '#1F2937',
+  textSecondary: '#6B7280',
+  background: '#F9FAFB',
+  surface: '#FFFFFF',
+  border: '#E5E7EB',
+  success: '#10B981',
+};
+
+const nextSessions = [
+  { id: 1, time: '09:00', title: 'Coaching chiot', dog: 'Nova', location: 'Parc Monceau', type: 'Solo' },
+  { id: 2, time: '11:30', title: 'Agility', dog: 'Rex', location: 'Club Vincennes', type: 'Groupe' },
+  { id: 3, time: '15:00', title: 'A la maison', dog: 'Luna', location: 'Boulogne', type: 'Domicile' },
+];
+
+const followUps = [
+  { id: 1, label: 'Notes a completer', count: 3, icon: 'document-text-outline' as const },
+  { id: 2, label: 'Messages non lus', count: 6, icon: 'chatbubble-ellipses-outline' as const },
+  { id: 3, label: 'Demandes en attente', count: 2, icon: 'alert-circle-outline' as const },
+];
+
+const shortcuts = [
+  { id: 'teacher-appointments', label: 'Mon planning', icon: 'calendar-outline' as const },
+  { id: 'teacher-community', label: 'Ma communauté', icon: 'people-outline' as const },
+  { id: 'teacher-clubs', label: 'Gérer mes clubs', icon: 'shield-checkmark-outline' as const },
+];
+
+export default function TeacherHomePage() {
+  const navigation = useNavigation<NativeStackNavigationProp<TeacherStackParamList>>();
+  const initials = useMemo(() => 'SM', []);
+  const { user } = useAuth();
+  const userId = (user as any)?.uid || '';
+  const unreadCount = useUnreadNotificationCount(userId);
+
+  const handleNavigate = (page: keyof TeacherStackParamList) => {
+    navigation.navigate(page as any);
+  };
+
+  const typeBadgeStyle = (type: string) => {
+    switch (type) {
+      case 'Solo':
+        return { container: styles.badgeSolo, text: styles.badgeSoloText };
+      case 'Groupe':
+        return { container: styles.badgeGroupe, text: styles.badgeGroupeText };
+      default:
+        return { container: styles.badgeDomicile, text: styles.badgeDomicileText };
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.headerWelcome}>Bonjour Sophie</Text>
+            <Text style={styles.headerTitle}>Tableau de bord Enseignant</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.notificationButton}
+            onPress={() => navigation.navigate('notifications', { previousTarget: 'teacher-home' })}
+          >
+            <Ionicons name="notifications-outline" size={24} color={palette.textSecondary} />
+            {unreadCount > 0 && (
+              <View style={styles.notificationBadge}>
+                <Text style={styles.notificationBadgeText}>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.container}>
+          <View style={styles.focusCard}>
+            <View style={styles.focusHeader}>
+              <View style={styles.focusIcon}>
+                <Ionicons name="calendar-outline" size={20} color={palette.primary} />
+              </View>
+              <Text style={styles.focusLabel}>Prochain RDV</Text>
+            </View>
+            <Text style={styles.focusTitle}>Coaching chiot - Nova</Text>
+            <Text style={styles.focusMeta}>09:00 - Parc Monceau</Text>
+            <TouchableOpacity style={styles.focusButton} onPress={() => handleNavigate('teacher-appointments')}>
+              <Text style={styles.focusButtonText}>Voir les détails</Text>
+              <Ionicons name="arrow-forward" size={16} color={palette.surface} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.statsGrid}>
+            {followUps.map((item) => (
+              <View key={item.id} style={styles.statCard}>
+                <View style={styles.statIcon}>
+                  <Ionicons name={item.icon} size={22} color={palette.primary} />
+                </View>
+                <Text style={styles.statValue}>{item.count}</Text>
+                <Text style={styles.statLabel}>{item.label}</Text>
+              </View>
+            ))}
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Accès rapide</Text>
+            <View style={styles.shortcutsGrid}>
+              {shortcuts.map((action) => (
+                <TouchableOpacity key={action.id} style={styles.shortcutCard} onPress={() => handleNavigate(action.id as keyof TeacherStackParamList)}>
+                  <Ionicons name={action.icon} size={24} color={palette.primary} />
+                  <Text style={styles.shortcutLabel}>{action.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+          
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Planning du jour</Text>
+              <TouchableOpacity onPress={() => handleNavigate('teacher-appointments')}>
+                <Text style={styles.seeAll}>Voir tout</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={styles.agenda}>
+              {nextSessions.map((session) => {
+                const badgeStyle = typeBadgeStyle(session.type);
+                return (
+                  <View key={session.id} style={styles.sessionCard}>
+                    <View style={styles.sessionTimeContainer}>
+                      <Text style={styles.sessionTime}>{session.time}</Text>
+                    </View>
+                    <View style={styles.sessionDetails}>
+                      <View style={styles.sessionHeader}>
+                        <Text style={styles.sessionTitle}>{session.title}</Text>
+                        <View style={[styles.badgeBase, badgeStyle.container]}>
+                          <Text style={[styles.badgeText, badgeStyle.text]}>{session.type}</Text>
+                        </View>
+                      </View>
+                      <Text style={styles.sessionMeta}>{session.dog} @ {session.location}</Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={[styles.section, styles.communitySection]}>
+            <View style={styles.communityIconContainer}>
+              <MaterialCommunityIcons name="forum-outline" size={32} color={palette.accent} />
+            </View>
+            <Text style={styles.communityTitle}>Communauté active</Text>
+            <Text style={styles.communitySubtitle}>3 questions attendent votre expertise aujourd'hui.</Text>
+            <TouchableOpacity style={styles.communityButton} onPress={() => handleNavigate('teacher-community')}>
+              <Text style={styles.communityButtonText}>Répondre aux questions</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </ScrollView>
+      <TeacherBottomNav current="teacher-home" />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: palette.background,
+  },
+  scrollContent: {
+    paddingBottom: 120,
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  headerWelcome: {
+    fontSize: 16,
+    color: palette.textSecondary,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: palette.text,
+  },
+  notificationButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: palette.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: palette.border,
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    backgroundColor: palette.primary,
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  notificationBadgeText: {
+    color: palette.surface,
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  container: {
+    paddingHorizontal: 20,
+    marginTop: 10,
+  },
+  focusCard: {
+    backgroundColor: palette.primary,
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 20,
+  },
+  focusHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  focusIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  focusLabel: {
+    color: palette.surface,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  focusTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: palette.surface,
+    marginBottom: 5,
+  },
+  focusMeta: {
+    fontSize: 15,
+    color: palette.surface,
+    opacity: 0.8,
+    marginBottom: 15,
+  },
+  focusButton: {
+    backgroundColor: palette.primaryDark,
+    borderRadius: 15,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
+  focusButtonText: {
+    color: palette.surface,
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginRight: 8,
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: palette.surface,
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: palette.border,
+    marginHorizontal: 4,
+  },
+  statIcon: {
+    marginBottom: 10,
+  },
+  statValue: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: palette.text,
+  },
+  statLabel: {
+    fontSize: 13,
+    color: palette.textSecondary,
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  section: {
+    marginBottom: 20,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: palette.text,
+  },
+  seeAll: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: palette.primary,
+  },
+  shortcutsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    backgroundColor: palette.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: palette.border,
+    paddingVertical: 10,
+  },
+  shortcutCard: {
+    alignItems: 'center',
+    padding: 10,
+    flex: 1,
+  },
+  shortcutLabel: {
+    marginTop: 8,
+    fontSize: 13,
+    fontWeight: '600',
+    color: palette.text,
+    textAlign: 'center'
+  },
+  agenda: {
+    gap: 12,
+  },
+  sessionCard: {
+    backgroundColor: palette.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: palette.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    overflow: 'hidden',
+  },
+  sessionTimeContainer: {
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRightWidth: 1,
+    borderRightColor: palette.border,
+    marginRight: 12,
+  },
+  sessionTime: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: palette.primary,
+  },
+  sessionDetails: {
+    flex: 1,
+  },
+  sessionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  sessionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: palette.text,
+  },
+  sessionMeta: {
+    fontSize: 14,
+    color: palette.textSecondary,
+  },
+  badgeBase: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  badgeSolo: {
+    backgroundColor: '#FEF3C7',
+  },
+  badgeSoloText: {
+    color: '#92400E',
+  },
+  badgeGroupe: {
+    backgroundColor: '#DBEAFE',
+  },
+  badgeGroupeText: {
+    color: '#1E40AF',
+  },
+  badgeDomicile: {
+    backgroundColor: '#D1FAE5',
+  },
+  badgeDomicileText: {
+    color: '#065F46',
+  },
+  communitySection: {
+    backgroundColor: palette.surface,
+    borderRadius: 20,
+    padding: 20,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: palette.border,
+    marginTop: 10,
+  },
+  communityIconContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#E0F2F1',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  communityTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: palette.text,
+    marginBottom: 4,
+  },
+  communitySubtitle: {
+    fontSize: 14,
+    color: palette.textSecondary,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  communityButton: {
+    backgroundColor: palette.accent,
+    borderRadius: 15,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+  },
+  communityButtonText: {
+    color: palette.surface,
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+});
